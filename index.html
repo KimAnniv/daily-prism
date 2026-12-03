@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8" />
 <!-- 카톡 안 브라우저로 열렸으면 바깥 브라우저(크롬·사파리)로 넘긴다. 모든 경로는 상대 경로만 쓴다. -->
-<script>(function(){var u=navigator.userAgent||'';if(/KAKAOTALK/i.test(u)&&location.protocol==='https:'){document.documentElement.classList.add('in-kakao');location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);}})();</script>
+<script>(function(){var u=navigator.userAgent||'';if(/KAKAOTALK/i.test(u)&&location.protocol==='https:'){var d=document.documentElement;d.classList.add('in-kakao');
+/* 페이지를 다 읽은 뒤에 넘긴다(먼저 넘기면 실패했을 때 화면이 반쯤 빈 채로 멈출 수 있음) */
+var jump=function(){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',jump);else jump();
+/* 2초 뒤에도 그대로면(넘어가기 실패) 화면을 되살리고 '브라우저로 열기' 안내를 띄운다 */
+setTimeout(function(){d.classList.remove('in-kakao');var go=function(){var b=document.createElement('a');b.className='dp-kakao';b.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);b.textContent='브라우저로 열면 홈 화면에 앱으로 추가할 수 있어요 ›';document.body.appendChild(b);};if(document.body)go();else document.addEventListener('DOMContentLoaded',go);},2000);}})();</script>
 <script>
 /* 뒤로 가기 도우미 — 앱 안에서 연 팝업 시트를 먼저 닫고, 열린 게 없을 때만 앱이 닫힌다.
    시트를 열 때 DPBack.open(닫는 함수), 앱 쪽 버튼으로 닫을 때 DPBack.close() 를 부른다. */
@@ -33,7 +37,7 @@ window.DPBack = (function(){
 <style>
 /* 카톡 → 바깥 브라우저로 넘어가는 동안 안내 한 줄만 보이게 */
 html.in-kakao body > *{visibility:hidden}
-html.in-kakao body::after{content:'크롬으로 여는 중이에요…';position:fixed;inset:0;display:grid;place-items:center;font-size:17px;color:#4c6584;visibility:visible}
+html.in-kakao body::after{content:'브라우저로 여는 중이에요…';position:fixed;inset:0;display:grid;place-items:center;font-size:17px;color:#4c6584;visibility:visible}
 /* 앱 설치 안내 띠 — 안드로이드: [설치] / 아이폰: 공유 → 홈 화면에 추가 */
 .dp-inst{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:60;display:flex;align-items:center;gap:12px;
   padding:12px 12px 12px 14px;border-radius:20px;background:var(--card);color:var(--text);
@@ -46,6 +50,8 @@ html.in-kakao body::after{content:'크롬으로 여는 중이에요…';position
 .dp-inst .go{flex:none;border:0;border-radius:999px;padding:10px 16px;font:inherit;font-size:14px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--plan),var(--sleep))}
 .dp-inst .x{flex:none;border:0;background:none;color:inherit;opacity:.6;font-size:20px;line-height:1;padding:6px}
 .dp-inst .ios-share{display:inline-block;width:15px;height:15px;vertical-align:-2px}
+/* 카톡에서 바깥 브라우저로 못 넘어갔을 때 아래에 뜨는 안내 */
+.dp-kakao{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;max-width:560px;margin:0 auto;display:block;padding:12px 16px;border-radius:16px;text-align:center;font-size:14px;font-weight:700;text-decoration:none;color:#fff;background:linear-gradient(135deg,var(--plan),var(--sleep));box-shadow:0 14px 34px -14px rgba(20,50,110,.45)}
 @keyframes dpInstIn{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion: reduce){.dp-inst{animation:none}}
 </style>
@@ -97,7 +103,7 @@ window.OPAL_DATA = {
 
   // 목표값. 칼로리·단백질은 '⚙ 내 기준'(키·몸무게·나이·활동량)을 입력하지 않았을 때만 쓰는 기본값이에요.
   //  처음 열면 입력 화면이 뜨고, 입력값은 그 브라우저에만 저장돼요(이 파일엔 안 적힘). wake = 내일 오전 일정이 없을 때 기상 시각
-  targets: { kcal: 2000, proteinMin: 50, proteinMax: 80, sleepHours: 7.5, wake: '08:00' },
+  targets: { kcal: 2000, proteinMin: 50, proteinMax: 80, sleepHours: 6.5, wake: '08:00' },
 
   // 수면 기록 — 한 밤에 한 줄. d = 일어난 날, bed = 잠든 시각, h = 실제 수면 시간(시간, 깸 제외), score = 0~100(선택)
   //  워치가 없으면 h 대신 wake(깬 시각)만 적어도 됨 → h 자동 계산, 단계 없음 막대로 그려짐.  예) { d:'2026-12-03', bed:'00:30', wake:'07:20' }
@@ -168,7 +174,7 @@ window.OPAL_DATA = {
     targets: function(){
       var t = D.targets || {};
       return { kcal: +t.kcal || 2000, proteinMin: +t.proteinMin || 50, proteinMax: +t.proteinMax || 80,
-               sleepHours: +t.sleepHours || 7.5, wake: t.wake || '08:00' };
+               sleepHours: +t.sleepHours || 6.5, wake: t.wake || '08:00' };
     },
     sleep: function(){ return arr(D.sleep).map(function(r){
       var o = Object.assign({}, r); o.d = day(r.d);
@@ -1191,7 +1197,7 @@ html.is-pickle .no-pickle{display:none!important}
       <p class="heroComment" id="bedComment"></p>
       <div class="sliderWrap">
         <div class="sliderHead"><span>목표 수면시간</span><strong id="targetLabel">7시간 30분</strong></div>
-        <input type="range" id="targetRange" min="4.5" max="9" step="0.5" value="7.5" aria-label="목표 수면시간" />
+        <input type="range" id="targetRange" min="4.5" max="9" step="0.5" value="6.5" aria-label="목표 수면시간" />
         <div class="tickRow" aria-hidden="true"><i style="left:calc(10px);opacity:.25"></i><i style="left:calc(10px + (100% - 20px) / 3);opacity:.5"></i><i style="left:calc(10px + (100% - 20px) * 2 / 3);opacity:.75"></i><i style="left:calc(100% - 10px);opacity:1"></i></div>
         <div class="sliderScale"><span>4시간 30분</span><span>9시간</span></div>
       </div>
@@ -2522,7 +2528,10 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
 
     var sentences = [];
     if (sum.todayRec && typeof sum.todayRec.h === 'number') {
-      sentences.push('오늘 새벽은 ' + fmtDur(sum.todayRec.h) + (typeof sum.todayRec.score === 'number' ? ' · ' + scoreTxt(sum.todayRec) : '') + '으로 짧았어요.');
+      /* 목표 수면시간과 비교(분 단위): 같거나 넘으면 '충분했어요', 모자라면 '목표보다 ○ 짧았어요' */
+      var recMin = Math.round(sum.todayRec.h * 60), goalMin = Math.round(targetSleep * 60);
+      var verdict = recMin >= goalMin ? '충분했어요' : '목표보다 ' + fmtDur((goalMin - recMin) / 60) + ' 짧았어요';
+      sentences.push('오늘 새벽은 ' + fmtDur(sum.todayRec.h) + (typeof sum.todayRec.score === 'number' ? ' · ' + scoreTxt(sum.todayRec) : '') + '으로 ' + verdict + '.');
     }
     if (sum.avgH != null) {
       var gap = targetSleep - sum.avgH;
@@ -4018,7 +4027,7 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
     // 목표 수면 슬라이더
     var range = $('#targetRange');
     range.addEventListener('input', function(){
-      targetSleep = parseFloat(range.value) || 7.5;
+      targetSleep = parseFloat(range.value) || 6.5;
       renderBedtime();
       renderSleep();
     });
@@ -4715,7 +4724,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   }
 
   function play(){
-    if (busy || reduce()) return;
+    if (busy) return;   /* 직접 5번 눌러야 나오는 효과라 '애니메이션 줄이기' 설정이어도 보여 준다 */
     busy = true;
     var end = function(){ busy = false; };
     var m = MODE, i = 0;
