@@ -1817,7 +1817,20 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
     }
     if (WEATHER_MODE === 'open-meteo') {
       var q = String(place || '').split(',')[0].trim();
-      return getJSON('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) + '&count=1&language=ko&format=json')
+      /* 지역 검색: '서울'처럼 짧은 한글 이름은 Open-Meteo 가 못 찾거나 같은 이름의 작은 마을을 먼저 주기도 해서,
+         '○○특별시·광역시·시' 도 같이 찾아 사람이 사는 곳(PPL*) 중 인구가 가장 많은 곳을 고른다. */
+      var GEO = 'https://geocoding-api.open-meteo.com/v1/search?count=10&language=ko&format=json&name=';
+      var names = [q];
+      if (/[가-힣]$/.test(q) && !/(시|군|구|도)$/.test(q)) names.push(q + '특별시', q + '광역시', q + '시', q + '특별자치시');
+      return Promise.all(names.map(function(n){ return getJSON(GEO + encodeURIComponent(n)).catch(function(){ return null; }); }))
+        .then(function(list){
+          var all = [];
+          list.forEach(function(g){ if (g && g.results) all = all.concat(g.results); });
+          var ppl = all.filter(function(r){ return /^PPL/.test(r.feature_code || ''); });
+          var pool = ppl.length ? ppl : all;
+          pool.sort(function(a, b){ return (b.population || 0) - (a.population || 0); });
+          return { results: pool };
+        })
         .then(function(g){
           var p = g && g.results && g.results[0];
           if (!p) throw new Error('not_found');
