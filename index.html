@@ -1765,6 +1765,20 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
                      condition: window.OPAL_NORM.wmo(omPick(hr, 'weather_code', ms, i)), pop: omPick(hr, 'precipitation_probability', ms, i) };
           })
         };
+      })
+      .then(function(w){
+        /* 여러 모델을 함께 부르면 Open-Meteo 가 '지금 날씨(current)'를 비워 보낸다 → 기본 모델로 지금 날씨만 한 번 더 받는다 */
+        if (!models || (w.now && w.now.temp_c != null)) return w;
+        return getJSON('https://api.open-meteo.com/v1/forecast?' + base +
+          '&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&forecast_days=1')
+          .then(function(f){
+            var c = f.current || {}, R = function(v){ return v == null ? null : Math.round(v); };
+            w.now = { temp_c: R(c.temperature_2m), feels_c: R(c.apparent_temperature), humidity: c.relative_humidity_2m,
+                      wind_kmh: R(c.wind_speed_10m), condition: window.OPAL_NORM.wmo(c.weather_code) };
+            if (c.time) w.snapshot_at = String(c.time).replace('T', ' ');
+            return w;
+          })
+          .catch(function(){ return w; });
       });
   }
   /* wttr.in(WorldWeatherOnline 자료) 날씨 코드 → 이 화면의 날씨 이름 */
