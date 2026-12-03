@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <!--
  ┌────────────────────────────────────────────────────────────────────────┐
- │ 데일리 프리즘 키트 v3.9 · 사용법 10줄                                       │
+ │ 데일리 프리즘 키트 v3.10 · 사용법 10줄                                       │
  │ ① 바로 아래 <script> 의 OPAL_DATA 만 채운다 (★ 여기만 고치면 됨).          │
  │ ② 파일을 저장하고 브라우저로 연다 (더블클릭, file:// 로 열려도 동작).      │
  │ ③ 날씨는 Open-Meteo 에서 자동으로 받는다 (키 필요 없음, 인터넷 필요).     │
@@ -1811,29 +1811,50 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
       };
     });
   }
+  /* ── 지역 찾기 (12-03) ──
+     Open-Meteo 지역 검색은 '서울'·'제주' 같은 짧은 한글 이름을 못 찾거나 엉뚱한 곳(동명 마을)을 줄 때가 있어서,
+     1) '37.57,126.98' 같은 좌표 → 그대로  2) 한국 주요 지역은 내장 좌표  3) 검색(한국 먼저, 인구 많은 곳 우선)  4) 검색(전 세계) */
+  var KR_PLACES = {
+    '서울': [37.5665, 126.9780], '부산': [35.1796, 129.0756], '대구': [35.8714, 128.6014], '인천': [37.4563, 126.7052],
+    '광주': [35.1595, 126.8526], '대전': [36.3504, 127.3845], '울산': [35.5384, 129.3114], '세종': [36.4800, 127.2890],
+    '제주': [33.4996, 126.5312], '서귀포': [33.2541, 126.5600], '수원': [37.2636, 127.0286], '성남': [37.4200, 127.1265],
+    '고양': [37.6584, 126.8320], '용인': [37.2411, 127.1776], '부천': [37.5034, 126.7660], '안양': [37.3943, 126.9568],
+    '화성': [37.1995, 126.8312], '남양주': [37.6360, 127.2165], '의정부': [37.7381, 127.0337], '파주': [37.7599, 126.7802],
+    '김포': [37.6153, 126.7156], '평택': [36.9921, 127.1129], '춘천': [37.8813, 127.7298], '원주': [37.3422, 127.9202],
+    '강릉': [37.7519, 128.8761], '속초': [38.2070, 128.5918], '청주': [36.6424, 127.4890], '충주': [36.9910, 127.9259],
+    '천안': [36.8151, 127.1139], '아산': [36.7898, 127.0018], '전주': [35.8242, 127.1480], '군산': [35.9677, 126.7366],
+    '목포': [34.8118, 126.3922], '여수': [34.7604, 127.6622], '순천': [34.9507, 127.4872], '포항': [36.0190, 129.3435],
+    '경주': [35.8562, 129.2247], '구미': [36.1195, 128.3446], '안동': [36.5684, 128.7294], '창원': [35.2280, 128.6811],
+    '김해': [35.2285, 128.8894], '진주': [35.1800, 128.1076], '통영': [34.8544, 128.4332], '거제': [34.8806, 128.6211]
+  };
+  function placeKey(q){
+    return String(q || '').split(',')[0].trim().split(/\s+/)[0]
+      .replace(/(특별자치시|특별자치도|특별시|광역시)$/, '').replace(/(시|군)$/, '');
+  }
+  function resolvePlace(place){
+    var raw = String(place || '').trim();
+    var m = raw.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+    if (m) return Promise.resolve({ latitude: +m[1], longitude: +m[2], name: raw });
+    var q = raw.split(',')[0].trim(), k = placeKey(q);
+    if (KR_PLACES[k]) return Promise.resolve({ latitude: KR_PLACES[k][0], longitude: KR_PLACES[k][1], name: k });
+    var url = function(extra){ return 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) + '&count=10&language=ko&format=json' + extra; };
+    var best = function(g){
+      var rs = (g && g.results) || [];
+      if (!rs.length) return null;
+      rs = rs.slice().sort(function(a, b){ return (b.population || 0) - (a.population || 0); });   /* 같은 이름이면 큰 곳 */
+      return rs[0];
+    };
+    return getJSON(url('&countryCode=KR')).then(best).catch(function(){ return null; })
+      .then(function(p){ return p || getJSON(url('')).then(best); })
+      .then(function(p){ if (!p) throw new Error('not_found'); return p; });
+  }
   function fetchWeather(place){
     if (WEATHER_MODE === 'pickle') {
       return getJSON('api/weather?place=' + encodeURIComponent(place)).then(function(data){ return data && data.weather; });
     }
     if (WEATHER_MODE === 'open-meteo') {
-      var q = String(place || '').split(',')[0].trim();
-      /* 지역 검색: '서울'처럼 짧은 한글 이름은 Open-Meteo 가 못 찾거나 같은 이름의 작은 마을을 먼저 주기도 해서,
-         '○○특별시·광역시·시' 도 같이 찾아 사람이 사는 곳(PPL*) 중 인구가 가장 많은 곳을 고른다. */
-      var GEO = 'https://geocoding-api.open-meteo.com/v1/search?count=10&language=ko&format=json&name=';
-      var names = [q];
-      if (/[가-힣]$/.test(q) && !/(시|군|구|도)$/.test(q)) names.push(q + '특별시', q + '광역시', q + '시', q + '특별자치시');
-      return Promise.all(names.map(function(n){ return getJSON(GEO + encodeURIComponent(n)).catch(function(){ return null; }); }))
-        .then(function(list){
-          var all = [];
-          list.forEach(function(g){ if (g && g.results) all = all.concat(g.results); });
-          var ppl = all.filter(function(r){ return /^PPL/.test(r.feature_code || ''); });
-          var pool = ppl.length ? ppl : all;
-          pool.sort(function(a, b){ return (b.population || 0) - (a.population || 0); });
-          return { results: pool };
-        })
-        .then(function(g){
-          var p = g && g.results && g.results[0];
-          if (!p) throw new Error('not_found');
+      return resolvePlace(place)
+        .then(function(p){
           var name = p.name + (p.admin1 && p.admin1 !== p.name ? ', ' + p.admin1 : '');
           var base = 'latitude=' + p.latitude + '&longitude=' + p.longitude + '&timezone=auto';
           var aq = getJSON('https://air-quality-api.open-meteo.com/v1/air-quality?' + base + '&current=pm10,pm2_5').catch(function(){ return null; });
