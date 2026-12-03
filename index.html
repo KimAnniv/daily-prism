@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <!--
  ┌────────────────────────────────────────────────────────────────────────┐
- │ 데일리 프리즘 키트 v3.8 · 사용법 10줄                                       │
+ │ 데일리 프리즘 키트 v3.9 · 사용법 10줄                                       │
  │ ① 바로 아래 <script> 의 OPAL_DATA 만 채운다 (★ 여기만 고치면 됨).          │
  │ ② 파일을 저장하고 브라우저로 연다 (더블클릭, file:// 로 열려도 동작).      │
  │ ③ 날씨는 Open-Meteo 에서 자동으로 받는다 (키 필요 없음, 인터넷 필요).     │
@@ -635,6 +635,8 @@ try{ var _pt = localStorage.getItem(window.OPAL_PREFIX + 'theme'); if (_pt === '
   .chart .bar{transition:none}
   .chart.dim .bar{opacity:.4}
   .chart.dim .bar.on{opacity:1}
+  .chart.dim .val, .chart.dim .valTick{display:none}
+  .chart .valTick{stroke:var(--muted); stroke-width:1; stroke-dasharray:2 2; opacity:.6}
   .legend{display:flex; gap:12px; flex-wrap:wrap; font-size:10.5px; color:var(--muted); margin-top:4px}
   .legend i{display:inline-block; width:10px; height:10px; border-radius:5px; margin-right:5px; vertical-align:-1px}
   .legend i.none{background:var(--surface); border:1.5px solid var(--nost2); box-sizing:border-box}
@@ -2439,7 +2441,7 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
     if (!n) return '<p class="empty">기록이 없어요</p>';
     var xs = function(i){ return n <= 1 ? L + (W - L - R) / 2 : L + (i / (n - 1)) * (W - L - R); };
     var ys = function(v){ return T + (1 - v / 100) * (H - T - B); };
-    var slot = (W - L - R) / n;
+    var step = n <= 1 ? (W - L - R) : (W - L - R) / (n - 1);   /* 점 사이 간격 */
     var s = '<defs><linearGradient id="ogScoreGrad" x1="0" y1="0" x2="1" y2="0">' +
             '<stop offset="0" style="stop-color:var(--line1)"/><stop offset=".5" style="stop-color:var(--line2)"/>' +
             '<stop offset="1" style="stop-color:var(--line3)"/></linearGradient></defs>';
@@ -2460,14 +2462,20 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
       if (typeof r.score !== 'number') return;
       var cy = ys(r.score);
       s += '<g class="bar" data-d="' + esc(r.d) + '" data-yt="' + (cy - 4).toFixed(1) + '" data-h="8">';
-      s += '<rect class="hit" x="' + (L + slot * i).toFixed(1) + '" y="' + T + '" width="' + slot.toFixed(1) + '" height="' + (H - T - B) + '" fill="transparent"/>';
+      var hx0 = Math.max(L - 6, xs(i) - step / 2), hx1 = Math.min(W - R + 6, xs(i) + step / 2);
+      s += '<rect class="hit" x="' + hx0.toFixed(1) + '" y="' + T + '" width="' + (hx1 - hx0).toFixed(1) + '" height="' + (H - T - B) + '" fill="transparent"/>';
       s += '<circle class="sdot' + (r.scoreEst ? ' est' : '') + '" cx="' + xs(i).toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="4"/>';
       s += '</g>';
     });
     var last = recs[n - 1], ls = recs[lastI];
     s += '<text class="axis" x="' + L + '" y="' + (H - 5) + '">' + md(recs[0].d) + '</text>';
     s += '<text class="axis" x="' + (W - R) + '" y="' + (H - 5) + '" text-anchor="end">' + md(last.d) + '</text>';
-    s += '<text class="val" x="' + Math.min(xs(lastI) + 2, W - R - 12).toFixed(1) + '" y="' + (ys(ls.score) - 8).toFixed(1) + '" text-anchor="' + (xs(lastI) > W - 40 ? 'end' : 'start') + '">' + scoreTxt(ls) + '</text>';
+    var lx = xs(lastI), atEnd = lx > W - 60, tw = 34;
+    var span0 = atEnd ? lx - tw : lx - 4, span1 = atEnd ? lx + 4 : lx + tw, topY = ys(ls.score);
+    recs.forEach(function(r, k){ if (typeof r.score === 'number' && xs(k) >= span0 - 4 && xs(k) <= span1 + 4) topY = Math.min(topY, ys(r.score)); });
+    var ly = topY - 9; if (ly < T + 9) ly = ys(ls.score) + 17;
+    s += '<line class="valTick" x1="' + lx.toFixed(1) + '" y1="' + (ys(ls.score) - 6).toFixed(1) + '" x2="' + lx.toFixed(1) + '" y2="' + (ly + 3).toFixed(1) + '"/>';
+    s += '<text class="val" x="' + (atEnd ? lx + 5 : lx - 5).toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="' + (atEnd ? 'end' : 'start') + '">' + scoreTxt(ls) + '</text>';
     return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" data-vw="' + W + '" data-vh="' + H + '" role="img" aria-label="밤별 수면 점수 추이">' + s + '</svg>';
   }
 
@@ -4228,3 +4236,4 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 </script>
 </body>
 </html>
+
