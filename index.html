@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <!--
  ┌────────────────────────────────────────────────────────────────────────┐
- │ 데일리 프리즘 키트 v3.12 · 사용법 10줄                                       │
+ │ 데일리 프리즘 키트 v3.13 · 사용법 10줄                                       │
  │ ① 바로 아래 <script> 의 OPAL_DATA 만 채운다 (★ 여기만 고치면 됨).          │
  │ ② 파일을 저장하고 브라우저로 연다 (더블클릭, file:// 로 열려도 동작).      │
  │ ③ 날씨는 Open-Meteo 에서 자동으로 받는다 (키 필요 없음, 인터넷 필요).     │
@@ -588,6 +588,21 @@ try{ var _pt = localStorage.getItem(window.OPAL_PREFIX + 'theme'); if (_pt === '
     border-top:1px solid var(--div); line-height:1.6;
   }
   .sliderWrap{margin-top:14px}
+  .prepRow{margin-top:12px; display:grid; gap:7px; padding:12px; border:1px solid var(--div); border-radius:14px}
+  .prepRow[hidden]{display:none}
+  .prepTitle{margin:0; font-size:12px; font-weight:700; color:var(--text)}
+  .prepHint{margin:0 0 4px; font-size:11px; line-height:1.4; color:var(--muted)}
+  .wakeSet{display:flex; gap:7px}
+  .wakeSet input{flex:1; min-width:0; font:inherit; font-size:14px; padding:7px 10px; border-radius:10px; border:1px solid var(--div); background:transparent; color:var(--text); color-scheme:light dark}
+  .wakeClear{flex:0 0 auto; font:inherit; font-size:12px; padding:7px 11px; border-radius:10px; border:1px solid var(--div); background:transparent; color:var(--text)}
+  .wakeClear:disabled{opacity:.45}
+  .wakeBtn{font-size:12px}
+  .wakeBtn.on{border-color:var(--sleep); color:var(--sleep)}
+  .stepRow{display:flex; align-items:center; justify-content:space-between; font-size:12px; color:var(--muted)}
+  .stepCtl{display:inline-flex; align-items:center; gap:8px}
+  .stepCtl strong{min-width:68px; text-align:center; font-size:13px; color:var(--text); font-variant-numeric:tabular-nums}
+  .stepBtn{width:28px; height:28px; border-radius:999px; border:1px solid var(--div); background:transparent; color:var(--text); font:inherit; font-size:15px; line-height:1; padding:0; cursor:pointer}
+  .stepBtn:active{background:var(--div)}
   .sliderHead{display:flex; align-items:baseline; justify-content:space-between; font-size:12px; color:var(--muted)}
   .sliderHead strong{font-size:13px; color:var(--text)}
   input[type=range]{
@@ -752,6 +767,10 @@ try{ var _pt = localStorage.getItem(window.OPAL_PREFIX + 'theme'); if (_pt === '
   .todo.done .ttext{color:var(--muted); text-decoration:line-through}
   .todo .tnote{display:block; font-size:11px; color:var(--muted); text-decoration:none; margin-top:1px}
   .todo .del{background:none; border:0; color:var(--muted); font-size:13px; padding:0 2px}
+  .ev .del{background:none; border:0; color:var(--muted); font-size:13px; padding:2px 2px; align-self:center; cursor:pointer}
+  .del.arm{color:#fff !important; background:var(--bad) !important; border-radius:999px; padding:3px 9px !important; font-size:11.5px !important; font-weight:750; white-space:nowrap}
+  .inlineForm[hidden]{display:none}
+  .todoClose{background:transparent !important; color:var(--muted) !important; border:1px solid var(--line) !important}
   .inlineForm{display:flex; gap:8px; margin-top:9px}
   .inlineForm input{flex:1}
   .inlineForm button{flex:0 0 auto; background:var(--accent); color:#fff; border:0; border-radius:10px; padding:8px 14px; font-size:13px; font-weight:700}
@@ -842,6 +861,11 @@ try{ var _pt = localStorage.getItem(window.OPAL_PREFIX + 'theme'); if (_pt === '
   .wxPresets{display:flex; flex-wrap:wrap; gap:6px}
   .wxPreset{font:inherit; font-size:12px; font-weight:650; color:var(--text2); background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:7px 12px}
   .wxPreset.on{background:var(--accentSoft); border-color:var(--accent); color:var(--accent)}
+  .wxPresetWrap{display:inline-flex; align-items:center}
+  .wxPresetWrap .wxPreset{border-top-right-radius:0; border-bottom-right-radius:0; border-right:0; padding-right:8px}
+  .wxPresetDel{font:inherit; font-size:14px; line-height:1; color:var(--muted); background:var(--surface); border:1px solid var(--line); border-left:0;
+    border-radius:0 999px 999px 0; padding:7px 10px 7px 6px; cursor:pointer}
+  .wxPresetWrap.on .wxPresetDel{background:var(--accentSoft); border-color:var(--accent); color:var(--accent)}
   .wxCustom{display:flex; gap:7px}
   .wxCustom input{flex:1; min-width:0}
   .wxCustom button{flex:0 0 auto; background:var(--accent); color:#fff; border:0; border-radius:10px; padding:8px 13px; font:inherit; font-size:12.5px; font-weight:700}
@@ -1111,7 +1135,7 @@ html.is-pickle .no-pickle{display:none!important}
     <section class="card hero" id="sleep" style="--c:var(--sleep)">
       <div class="heroTop">
         <span class="heroLabel">오늘 밤 권장 취침 시각</span>
-        <span class="heroTag" id="bedTag">역산</span>
+        <button class="chipGhost wakeBtn" type="button" id="wakeBtn" aria-haspopup="true" aria-expanded="false">기상 목표</button>
       </div>
       <div class="bigTime" id="bedTime">--:--</div>
       <div class="bigSub" id="bedSub">까지 누우세요</div>
@@ -1122,6 +1146,13 @@ html.is-pickle .no-pickle{display:none!important}
         <input type="range" id="targetRange" min="4.5" max="9" step="0.5" value="7.5" aria-label="목표 수면시간" />
         <div class="tickRow" aria-hidden="true"><i style="left:calc(10px);opacity:.25"></i><i style="left:calc(10px + (100% - 20px) / 3);opacity:.5"></i><i style="left:calc(10px + (100% - 20px) * 2 / 3);opacity:.75"></i><i style="left:calc(100% - 10px);opacity:1"></i></div>
         <div class="sliderScale"><span>4시간 30분</span><span>9시간</span></div>
+      </div>
+      <div class="prepRow" id="prepRow" hidden>
+        <p class="prepTitle">기상 목표 시각</p>
+        <div class="wakeSet"><input type="time" id="wakeInput" aria-label="기상 목표 시각" /><button type="button" class="wakeClear" id="wakeClear">일정 기준으로</button></div>
+        <p class="prepHint">정하면 그 시각에 일어나는 기준으로 계산해요. ‘일정 기준으로’를 누르면 내일 오전 일정에 맞춰 계산해요.</p>
+        <div class="stepRow"><span>기상 후 준비</span><span class="stepCtl"><button type="button" class="stepBtn" data-step="prep" data-d="-15" aria-label="준비 시간 15분 줄이기">−</button><strong id="prepLabel">1시간 15분</strong><button type="button" class="stepBtn" data-step="prep" data-d="15" aria-label="준비 시간 15분 늘리기">+</button></span></div>
+        <div class="stepRow"><span>잠들기까지</span><span class="stepCtl"><button type="button" class="stepBtn" data-step="lat" data-d="-5" aria-label="잠들기까지 5분 줄이기">−</button><strong id="latLabel">20분</strong><button type="button" class="stepBtn" data-step="lat" data-d="5" aria-label="잠들기까지 5분 늘리기">+</button></span></div>
       </div>
       <div class="heroAlt" id="bedAlt"></div>
     </section>
@@ -1213,9 +1244,10 @@ html.is-pickle .no-pickle{display:none!important}
           <button class="linkBtn" type="button" id="openTodoOptBtn" data-c="plan" style="font-size:12px">+ 할 일 추가</button>
         </div>
         <div id="todoList"></div>
-        <form class="inlineForm" id="todoForm">
+        <form class="inlineForm" id="todoForm" hidden>
           <input type="text" id="todoText" placeholder="할 일 추가 (예: 세탁소 들르기)" autocomplete="off" maxlength="80" />
           <button type="submit">추가</button>
+          <button type="button" class="todoClose" id="todoClose" aria-label="입력 닫기">닫기</button>
         </form>
       </div>
     </section>
@@ -1266,7 +1298,7 @@ html.is-pickle .no-pickle{display:none!important}
           <input type="text" id="wxCustomInput" maxlength="60" placeholder="직접 입력 · 예) 부산" autocomplete="off" aria-label="날씨 지역 직접 입력" />
           <button type="submit">적용</button>
         </form>
-        <p class="wxPickHint">도시·구 이름을 한글로 넣으면 돼요 · 예) 부산, 대전, 제주시</p>
+        <p class="wxPickHint">도시·구 이름을 넣고 적용하면 위 목록에 추가돼요 · × 로 빼기</p>
       </div>
       <div class="wxNow" id="wxNow"></div>
       <div class="wxAir" id="wxAir"></div>
@@ -1676,6 +1708,19 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
   function wxPlace(){
     try { return store.get('weather_place') || WX_DEFAULT_PLACE; } catch (e) { return WX_DEFAULT_PLACE; }
   }
+  /* 지역 목록은 이 기기에 저장(wx_places). 직접 입력해 적용한 지역이 칩으로 추가되고, 칩의 × 로 뺄 수 있음 (12-03) */
+  (function(){ try { var sv = store.get('wx_places'); if (sv != null) { var a = JSON.parse(sv); if (Array.isArray(a)) WX_PRESETS = a; } } catch (e) {} })();
+  function saveWxPresets(){ store.set('wx_places', JSON.stringify(WX_PRESETS)); }
+  function addWxPreset(place){
+    if (!place || wxPresetOf(place)) return;
+    var sh = String(place).split(',')[0].trim();
+    WX_PRESETS.push({ label: sh, short: sh, place: place });
+    saveWxPresets();
+  }
+  function removeWxPreset(place){
+    WX_PRESETS = WX_PRESETS.filter(function(p){ return p.place !== place; });
+    saveWxPresets();
+  }
   function wxPresetOf(place){
     for (var i = 0; i < WX_PRESETS.length; i++) if (WX_PRESETS[i].place === place) return WX_PRESETS[i];
     return null;
@@ -1693,9 +1738,11 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
     if (!box) return;
     var cur = wxPlace(), html = '';
     WX_PRESETS.forEach(function(p){
-      html += '<button type="button" class="wxPreset' + (p.place === cur ? ' on' : '') + '" data-place="' + esc(p.place) + '">' + esc(p.label) + '</button>';
+      html += '<span class="wxPresetWrap' + (p.place === cur ? ' on' : '') + '">' +
+        '<button type="button" class="wxPreset' + (p.place === cur ? ' on' : '') + '" data-place="' + esc(p.place) + '">' + esc(p.label) + '</button>' +
+        '<button type="button" class="wxPresetDel" data-del-place="' + esc(p.place) + '" aria-label="' + esc(p.label) + ' 목록에서 빼기">×</button></span>';
     });
-    box.innerHTML = html;
+    box.innerHTML = html || '<span class="wxPickHint" style="margin:0">목록이 비었어요. 아래에 지역을 넣고 적용하면 여기에 추가돼요.</span>';
   }
   /* ═══ 날씨 소스 분기 ═══
      WEATHER_MODE: 'pickle'(피클 백엔드 api/weather) | 'open-meteo'(키 없는 공개 API) | 'static'(OPAL_DATA.weather 만)
@@ -1926,6 +1973,7 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
     var v = String(place || '').trim();
     if (!v) return;
     store.set('weather_place', v);
+    addWxPreset(v);
     var pick = $('#wxPick');
     if (pick) pick.hidden = true;
     paintWxPlace();
@@ -2293,6 +2341,19 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
     return a.summary < b.summary ? -1 : 1;
   });
 
+  /* ── 삭제·숨기기 (12-03) ── 실수 방지: ✕ 를 한 번 누르면 '삭제?'로 바뀌고 3초 안에 한 번 더 눌러야 지워짐 */
+  function armDel(btn){
+    if (btn.classList.contains('arm')) return true;
+    btn.classList.add('arm');
+    var orig = btn.innerHTML;
+    btn.textContent = btn.getAttribute('data-arm') || '삭제?';
+    setTimeout(function(){ if (btn.isConnected) { btn.classList.remove('arm'); btn.innerHTML = orig; } }, 3000);
+    return false;
+  }
+  function evKey(e){ return 'event:' + e.date + '|' + (e.allDay ? '' : (e.time || '')) + '|' + e.summary; }
+  function pruneEvents(){ EVENTS = EVENTS.filter(function(e){ return !isHidden(evKey(e)); }); }
+  function isHidden(k){ return !!DELETED[k]; }
+  function hideKey(k){ markDeleted(k); }
   function eventsOn(date){
     return EVENTS.filter(function(e){ return e.date === date; });
   }
@@ -2304,6 +2365,13 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
   /* ───────── 상태 ───────── */
   var targetSleep = parseFloat(store.get('target_sleep') || '') || TARGETS.sleepHours;
   if (targetSleep < 4.5 || targetSleep > 9) targetSleep = TARGETS.sleepHours;
+
+  /* 기상 후 준비(분)·잠들기까지(분): 이 기기에만 저장 (12-03) */
+  function clampInt(v, a, b, d){ v = parseInt(v, 10); return isNaN(v) ? d : Math.max(a, Math.min(b, v)); }
+  var prepMin = clampInt(store.get('prep_min'), 0, 180, 75);
+  var latMin = clampInt(store.get('latency_min'), 0, 60, 20);
+  var wakeGoal = (function(){ var v = store.get('wake_goal') || ''; return /^\d{2}:\d{2}$/.test(v) ? v : ''; })();
+  function fmtMins(m){ return m < 60 ? m + '분' : Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + (m % 60) + '분' : ''); }
 
   /* 목표 수면 손잡이 색: 왼쪽(연함) → 오른쪽(진함) */
   function paintThumb(){
@@ -2367,9 +2435,9 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
     var records = sleepRecords();
     var sum = sleepSummary(records);
     var next = tomorrowMorning(today);
-    var wakeMin = next ? next.mins - 75 : (toMin(TARGETS.wake) == null ? 8 * 60 : toMin(TARGETS.wake));
+    var wakeMin = wakeGoal ? toMin(wakeGoal) : (next ? next.mins - prepMin : (toMin(TARGETS.wake) == null ? 8 * 60 : toMin(TARGETS.wake)));
     if (wakeMin < 0) wakeMin += 1440;
-    var bedMinRaw = wakeMin - Math.round(targetSleep * 60) - 20;
+    var bedMinRaw = wakeMin - Math.round(targetSleep * 60) - latMin;
     var bedMin = ((bedMinRaw % 1440) + 1440) % 1440;
     return { today: today, records: records, sum: sum, next: next, wakeMin: wakeMin, bedMin: bedMin };
   }
@@ -2388,18 +2456,21 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
     paintThumb();
 
     var basis = [];
-    if (next) {
-      basis.push('내일 기상 ' + fmtClock(wakeMin) + ' — 「' + esc(next.summary) + '」 ' + (next.time || '') + ' 시작 1시간 15분 전');
+    if (wakeGoal) {
+      basis.push('기상 목표 ' + fmtClock(wakeMin) + ' — 직접 정한 시각' + (next ? ' · 내일 첫 일정 「' + esc(next.summary) + '」 ' + (next.time || '') : ''));
+    } else if (next) {
+      basis.push('내일 기상 ' + fmtClock(wakeMin) + ' — 「' + esc(next.summary) + '」 ' + (next.time || '') + ' 시작 ' + fmtMins(prepMin) + ' 전');
     } else {
       basis.push('내일 오전 일정 없음 — 기상 ' + fmtClock(wakeMin) + ' 기준');
     }
-    basis.push('목표 수면 ' + fmtDur(targetSleep) + ' + 입면 준비 20분');
+    basis.push('목표 수면 ' + fmtDur(targetSleep) + ' + 잠들기까지 ' + fmtMins(latMin));
+    if ($('#prepLabel')) $('#prepLabel').textContent = fmtMins(prepMin);
+    if ($('#latLabel')) $('#latLabel').textContent = fmtMins(latMin);
+    if ($('#wakeBtn')) $('#wakeBtn').classList.toggle('on', !!wakeGoal);
+    if ($('#wakeInput') && document.activeElement !== $('#wakeInput')) $('#wakeInput').value = wakeGoal;
+    if ($('#wakeClear')) $('#wakeClear').disabled = !wakeGoal;
     $('#bedBasis').innerHTML = basis.join('<br>');
 
-    var tags = [];
-    if (next) tags.push('일정 역산');
-    else tags.push('일정 없음');
-    $('#bedTag').textContent = tags[0];
 
     var sentences = [];
     if (sum.todayRec && typeof sum.todayRec.h === 'number') {
@@ -2729,10 +2800,12 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
     if (compact) {
       return '<div class="ymRow"><span class="d">' + md(e.date) + '</span><span class="t">' + esc(time) + '</span><span class="s">' + esc(e.summary) + '</span></div>';
     }
+    var mine = e.account === '직접 입력';
     return '<div class="ev">' +
       '<span class="evTime">' + esc(time) + '</span>' +
       '<div><div class="evTitle">' + esc(e.summary) + '</div>' +
       (meta.length ? '<div class="evMeta">' + esc(meta.join(' · ')) + '</div>' : '') + '</div>' +
+      '<button class="del" type="button" data-del-ev="' + esc(evKey(e)) + '" data-arm="' + (mine ? '삭제?' : '숨기기?') + '" aria-label="' + (mine ? '일정 삭제' : '이 화면에서 일정 숨기기') + '">✕</button>' +
       '</div>';
   }
 
@@ -2927,13 +3000,14 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
       return '<div class="todo' + (t.done ? ' done' : '') + '">' +
         '<input type="checkbox" data-todo="' + esc(t.id) + '"' + (t.done ? ' checked' : '') + ' aria-label="' + esc(t.text) + ' 완료" />' +
         '<span class="ttext">' + esc(t.text) + (t.note ? '<span class="tnote">' + esc(t.note) + '</span>' : '') + '</span>' +
-        (t.seed ? '' : '<button class="del" type="button" data-del-todo="' + esc(t.id) + '" aria-label="할 일 삭제">✕</button>') +
+        '<button class="del" type="button" data-del-todo="' + esc(t.id) + '" aria-label="할 일 삭제">✕</button>' +
         '</div>';
-    }).join('') || '<p class="empty">할 일이 없어요. 아래에 추가해 보세요.</p>';
+    }).join('') || '<p class="empty">할 일이 없어요. ‘+ 할 일 추가’로 넣어 보세요.</p>';
     renderSummary();
   }
 
   function renderSchedule(){
+    pruneEvents();
     document.querySelectorAll('#schedTabs button').forEach(function(b){
       b.classList.toggle('on', b.getAttribute('data-tab') === schedTab);
     });
@@ -3018,6 +3092,7 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
   /* 요약 카드는 지금 이 화면의 실제 계산값으로 채운다:
      수면(권장 취침·점수) · 식단(먹은 칼로리·단백질) · 일정·할 일(다음 일정) · 날씨(지금·비 예보). */
   function renderSummary(){
+    pruneEvents();
     var today = todayKey();
 
     /* 수면 */
@@ -3867,6 +3942,8 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
     if (placeBtn && pick) placeBtn.addEventListener('click', function(){ pick.hidden = !pick.hidden; });
     var presetBox = $('#wxPresets');
     if (presetBox) presetBox.addEventListener('click', function(ev){
+      var rm = ev.target && ev.target.closest ? ev.target.closest('[data-del-place]') : null;
+      if (rm) { removeWxPreset(rm.getAttribute('data-del-place')); paintWxPlace(); return; }
       var hit = ev.target && ev.target.closest ? ev.target.closest('[data-place]') : null;
       if (!hit) return;
       applyWxPlace(hit.getAttribute('data-place'));
@@ -3898,6 +3975,25 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
     });
     range.addEventListener('change', function(){
       store.set('target_sleep', String(targetSleep));
+    });
+    var prepRow = $('#prepRow'), wakeBtn = $('#wakeBtn');
+    if (wakeBtn && prepRow) wakeBtn.addEventListener('click', function(){ prepRow.hidden = !prepRow.hidden; wakeBtn.setAttribute('aria-expanded', String(!prepRow.hidden)); });
+    var setWake = function(v){
+      wakeGoal = /^\d{2}:\d{2}$/.test(v || '') ? v : '';
+      store.set('wake_goal', wakeGoal);
+      renderBedtime();
+      if (typeof renderSummary === 'function') renderSummary();
+    };
+    if ($('#wakeInput')) $('#wakeInput').addEventListener('change', function(){ setWake(this.value); });
+    if ($('#wakeClear')) $('#wakeClear').addEventListener('click', function(){ if ($('#wakeInput')) $('#wakeInput').value = ''; setWake(''); });
+    if (prepRow) prepRow.addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-step]');
+      if (!b) return;
+      var d = parseInt(b.getAttribute('data-d'), 10) || 0;
+      if (b.getAttribute('data-step') === 'prep') { prepMin = clampInt(prepMin + d, 0, 180, 75); store.set('prep_min', String(prepMin)); }
+      else { latMin = clampInt(latMin + d, 0, 60, 20); store.set('latency_min', String(latMin)); }
+      renderBedtime();
+      if (typeof renderSummary === 'function') renderSummary();
     });
 
     // 선택지 모달 (대화로 추가 vs 직접 입력)
@@ -3974,7 +4070,9 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
           'prompt:데일리 프리즘 할 일 추가할게요',
           '피클과 대화로 할 일 추가',
           function(){
+            var tf = $('#todoForm');
             var ti = $('#todoText');
+            if (tf) tf.hidden = false;
             if (ti) {
               ti.focus();
               ti.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -4046,6 +4144,7 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
     $('#sleepList').addEventListener('click', function(ev){
       var btn = ev.target.closest('[data-del-sleep]');
       if (!btn) return;
+      if (!armDel(btn)) return;
       var d = btn.getAttribute('data-del-sleep');
       if (SEED_DATES[d]) markDeleted('sleep:' + d);
       store.del('sleep.' + d);
@@ -4105,6 +4204,20 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
 
     // 일정 본문 (날짜 이동 포함)
     $('#schedBody').addEventListener('click', function(ev){
+      var delEv = ev.target.closest('[data-del-ev]');
+      if (delEv) {
+        if (!armDel(delEv)) return;
+        var key = delEv.getAttribute('data-del-ev');
+        /* 직접 넣은 일정이면 저장 목록에서도 지움, 그 밖(캘린더 등)은 이 기기 화면에서만 숨김 */
+        try {
+          var cust = JSON.parse(store.get('custom_events') || '[]');
+          var keep = cust.filter(function(c){ var p = prepEvent(c); return !(p && evKey(p) === key); });
+          if (keep.length !== cust.length) store.set('custom_events', JSON.stringify(keep));
+        } catch (e) {}
+        hideKey(key);
+        renderSchedule(); renderSummary();
+        return;
+      }
       var dayBtn = ev.target.closest('[data-day]');
       if (dayBtn) {
         schedDay = addDays(schedDay, parseInt(dayBtn.getAttribute('data-day'), 10));
@@ -4143,6 +4256,7 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
     });
 
     // 할 일
+    if ($('#todoClose')) $('#todoClose').addEventListener('click', function(){ $('#todoText').value = ''; $('#todoForm').hidden = true; });
     $('#todoForm').addEventListener('submit', function(ev){
       ev.preventDefault();
       var input = $('#todoText');
@@ -4169,6 +4283,7 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
     $('#todoList').addEventListener('click', function(ev){
       var btn = ev.target.closest('[data-del-todo]');
       if (!btn) return;
+      if (!armDel(btn)) return;
       var id = btn.getAttribute('data-del-todo');
       if (SEED_TODO_IDS[id]) markDeleted('todo:' + id);
       store.del('todo.' + id);
@@ -4226,6 +4341,7 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
     $('#dietMeals').addEventListener('click', function(ev){
       var btn = ev.target.closest('[data-del-meal]');
       if (!btn) return;
+      if (!armDel(btn)) return;
       var id = btn.getAttribute('data-del-meal');
       if (SEED_MEAL_IDS[id]) markDeleted('meal:' + id);
       store.del('meal.' + id);
