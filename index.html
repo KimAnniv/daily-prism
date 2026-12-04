@@ -52,6 +52,11 @@ html.in-kakao body::after{content:'브라우저로 여는 중이에요…';posit
 .dp-inst .ios-share{display:inline-block;width:15px;height:15px;vertical-align:-2px}
 /* 카톡에서 바깥 브라우저로 못 넘어갔을 때 아래에 뜨는 안내 */
 .dp-kakao{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;max-width:560px;margin:0 auto;display:block;padding:12px 16px;border-radius:16px;text-align:center;font-size:14px;font-weight:700;text-decoration:none;color:#fff;background:linear-gradient(135deg,var(--plan),var(--sleep));box-shadow:0 14px 34px -14px rgba(20,50,110,.45)}
+/* 맨 아래 '앱으로 설치' 버튼 */
+.dp-inst-foot{display:flex;justify-content:center;margin:18px auto 6px;max-width:560px}
+.dp-inst-foot[hidden]{display:none}
+.dp-inst-foot button{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--div);border-radius:999px;padding:8px 16px 8px 8px;font:inherit;font-size:14px;font-weight:700;color:var(--text);background:var(--card)}
+.dp-inst-foot img{width:26px;height:26px;border-radius:8px}
 @keyframes dpInstIn{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion: reduce){.dp-inst{animation:none}}
 </style>
@@ -4460,18 +4465,21 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 </script>
 <script>
-/* 앱 설치 안내 띠
+/* 앱 설치 안내 띠 + 맨 아래 '앱으로 설치' 버튼
    - 안드로이드 크롬: '설치할 수 있음'(beforeinstallprompt)이 오면 [설치] 띠를 띄운다.
    - 아이폰 사파리·크롬: 버튼을 띄울 수 없어 '공유 → 홈 화면에 추가' 안내를 띄운다.
-   - 이미 앱으로 열었거나, 카톡 안이거나, ×를 누른 뒤 7일이 안 지났으면 띄우지 않는다. */
+   - 띠는 ×를 누르면 하루 동안 숨긴다. 맨 아래 버튼은 숨김과 상관없이 늘 있어서, 누르면 바로 설치(또는 안내)한다.
+   - 이미 앱으로 열었거나 카톡 안이면 띠도 버튼도 띄우지 않는다. */
 (function(){
   var ua = navigator.userAgent || '';
   if (/KAKAOTALK/i.test(ua)) return;
   var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   if (standalone) return;
-  var KEY = (window.OPAL_PREFIX || '') + 'inst-hide';
-  try { if (Date.now() - (+localStorage.getItem(KEY) || 0) < 7 * 864e5) return; } catch (e) {}
+  var KEY = (window.OPAL_PREFIX || '') + 'inst-hide', HIDE_MS = 864e5;   /* 하루 */
+  var snoozed = false;
+  try { snoozed = Date.now() - (+localStorage.getItem(KEY) || 0) < HIDE_MS; } catch (e) {}
   var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var iosShareable = ios && (/CriOS/.test(ua) || (/Safari/.test(ua) && !/FxiOS|EdgiOS/.test(ua)));
   var bar = document.createElement('div');
   bar.className = 'dp-inst'; bar.hidden = true;
   bar.setAttribute('role', 'dialog'); bar.setAttribute('aria-label', '앱 설치 안내');
@@ -4486,25 +4494,43 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     bar.hidden = false;
   }
   var SHARE = '<svg class="ios-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
-  var ev = null;
-  window.addEventListener('beforeinstallprompt', function(e){
-    e.preventDefault(); ev = e;
-    show('<div class="t"><b>데일리 프리즘 앱으로 설치할까요?</b>홈 화면에서 바로 열려요</div><button class="go" type="button">설치</button>');
-    bar.querySelector('.go').onclick = function(){
-      bar.hidden = true;
-      try {
-        ev.prompt();
-        ev.userChoice.then(function(r){ if (r && r.outcome !== 'accepted') close(); });
-      } catch (err) { close(); }
-      ev = null;
-    };
-  });
-  window.addEventListener('appinstalled', function(){ bar.hidden = true; });
-  if (ios && /CriOS/.test(ua)) {
-    setTimeout(function(){ show('<div class="t"><b>홈 화면에 앱으로 추가해요</b>주소창 오른쪽 ' + SHARE + ' 공유 → <b style="display:inline">홈 화면에 추가</b></div>'); }, 1500);
-  } else if (ios && /Safari/.test(ua) && !/FxiOS|EdgiOS/.test(ua)) {
-    setTimeout(function(){ show('<div class="t"><b>홈 화면에 앱으로 추가해요</b>아래 ' + SHARE + ' 공유 → <b style="display:inline">홈 화면에 추가</b></div>'); }, 1500);
+  function showIos(){
+    show('<div class="t"><b>홈 화면에 앱으로 추가해요</b>' + (/CriOS/.test(ua) ? '주소창 오른쪽 ' : '아래 ') + SHARE + ' 공유 → <b style="display:inline">홈 화면에 추가</b></div>');
   }
+  var ev = null;
+  function install(){
+    if (!ev) return;
+    bar.hidden = true;
+    var e = ev; ev = null;
+    try {
+      e.prompt();
+      e.userChoice.then(function(r){ if (r && r.outcome !== 'accepted') close(); });
+    } catch (err) { close(); }
+    syncBtn();
+  }
+  function showAndroid(){
+    show('<div class="t"><b>데일리 프리즘 앱으로 설치할까요?</b>홈 화면에서 바로 열려요</div><button class="go" type="button">설치</button>');
+    bar.querySelector('.go').onclick = install;
+  }
+  /* 맨 아래 고정 버튼(바닥글 바로 위) */
+  var btnWrap = document.createElement('div');
+  btnWrap.className = 'dp-inst-foot'; btnWrap.hidden = true;
+  btnWrap.innerHTML = '<button type="button"><img src="./icons/icon-192.png" alt="">앱으로 설치</button>';
+  var foot = document.querySelector('.foot');
+  if (foot && foot.parentNode) foot.parentNode.insertBefore(btnWrap, foot); else document.body.appendChild(btnWrap);
+  btnWrap.querySelector('button').onclick = function(){
+    if (ev) install();
+    else if (iosShareable) showIos();
+    else show('<div class="t"><b>홈 화면에 앱으로 추가해요</b>브라우저 메뉴 ⋮ → <b style="display:inline">홈 화면에 추가</b></div>');
+  };
+  function syncBtn(){ btnWrap.hidden = !(ev || iosShareable); }
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault(); ev = e; syncBtn();
+    if (!snoozed) showAndroid();
+  });
+  window.addEventListener('appinstalled', function(){ bar.hidden = true; ev = null; btnWrap.hidden = true; });
+  syncBtn();
+  if (iosShareable && !snoozed) setTimeout(showIos, 1500);
 })();
 </script>
 <script>

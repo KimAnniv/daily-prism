@@ -2,7 +2,7 @@
    - 앱 화면(같은 사이트 파일)만 저장해 두고, 오프라인이면 저장본을 보여 준다.
    - 화면 파일은 '네트워크 먼저': 새 버전을 올리면 다음에 열 때 바로 바뀐다.
    - 날씨 API 같은 다른 사이트 요청은 건드리지 않는다(앱이 직접 처리). */
-var CACHE = 'daily-prism-v15';
+var CACHE = 'daily-prism-v16';
 var SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
