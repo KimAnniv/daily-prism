@@ -199,7 +199,9 @@ window.OPAL_DATA = {
 </script>
 <script>
 /* 저장해 둔 테마를 첫 그림 전에 적용해 라이트/다크가 깜빡이지 않게 한다. */
-try{ var _pt = localStorage.getItem(window.OPAL_PREFIX + 'theme'); if (_pt === 'light' || _pt === 'dark') document.documentElement.setAttribute('data-theme', _pt); }catch(e){}
+/* 상태 표시줄 색(theme-color)을 앱 테마에 맞춘다. 앱에서 테마를 고르지 않았으면 폰 설정을 따른다. */
+window.dpThemeColor = function(mode){ var c = mode === 'dark' ? '#0B0F22' : '#F4F7FA'; [].forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function(m){ m.setAttribute('content', c); }); };
+try{ var _pt = localStorage.getItem(window.OPAL_PREFIX + 'theme'); if (_pt === 'light' || _pt === 'dark') { document.documentElement.setAttribute('data-theme', _pt); window.dpThemeColor(_pt); } }catch(e){}
 </script>
 <style>
   /* ═══════════════════════════════════════════════════════════════
@@ -346,7 +348,8 @@ try{ var _pt = localStorage.getItem(window.OPAL_PREFIX + 'theme'); if (_pt === '
   /* 제목 — 클로드 키트(2026-12-02 20:46): SVG 글자 채우기에 오팔 띠를 두고
      animateTransform(translate) 로 7.5초에 한 번 왼쪽→오른쪽으로 빛이 스친다.
      CSS 애니메이션이 아니라 SMIL 이라 기기의 '애니메이션 줄이기'와 무관하게 움직인다. */
-  .svg-title{display:block; width:100%; height:52px; overflow:visible}
+  .svg-title{display:block; width:100%; height:52px; overflow:visible;
+    cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent}  /* 제목 연타: 아이폰 탭 인식·더블탭 확대 방지 */
   .svg-title text{
     font-family:Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
     font-size:38px; font-weight:800; letter-spacing:-0.8px;
@@ -3758,6 +3761,7 @@ window.DEFAULT_WEATHER = window.OPAL_NORM.weather();
     var next = themeMode() === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
     store.set(THEME_KEY, next);
+    if (window.dpThemeColor) window.dpThemeColor(next);   /* 상태 표시줄 색도 함께 */
     paintTheme();
   }
 
